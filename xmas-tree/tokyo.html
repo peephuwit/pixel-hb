@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tokyo Snow Globe</title>
+<script>
+  // Tokyo now lives in scroll.html (switch cities with the toggle); keep old links working.
+  const u = new URL('scroll.html', location.href);
+  new URLSearchParams(location.search).forEach((v, k) => u.searchParams.set(k, v));
+  u.searchParams.set('city', 'tokyo');
+  location.replace(u);
+</script>
+<style>html, body { margin: 0; background: #05070f; }</style>
+</head>
+<body></body>
+</html>

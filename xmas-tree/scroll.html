@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bangkok Snow Globe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+Thai:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; background: #05070f; }
+  #stage { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hint {
+    position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%);
+    font: 13px "Noto Sans Thai", sans-serif; letter-spacing: 0.08em; color: rgba(210, 220, 245, 0.7);
+    text-align: center; pointer-events: none;
+  }
+  #hint span { display: block; font-size: 18px; animation: bob 1.6s ease-in-out infinite; }
+  #snowctl, #cityctl {
+    position: fixed; top: 14px; right: 14px; z-index: 10; display: flex; align-items: center; gap: 2px;
+    padding: 3px; border-radius: 999px; background: rgba(10, 14, 30, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(6px);
+    font: 12px "Noto Sans Thai", sans-serif; color: rgba(210, 220, 245, 0.6);
+  }
+  #cityctl { right: auto; left: 14px; }
+  @media (max-width: 640px) { #snowctl { top: 58px; } #cityctl button { padding: 4px 8px; } }
+  #snowctl span, #cityctl span { padding: 0 6px 0 8px; }
+  #snowctl button, #cityctl button {
+    font: inherit; color: rgba(220, 228, 250, 0.75); background: none; border: 0;
+    padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  }
+  #snowctl button[aria-pressed="true"], #cityctl button[aria-pressed="true"] { background: rgba(255, 255, 255, 0.16); color: #fff; }
+  @keyframes bob { 50% { transform: translateY(6px); } }
+  html.lenis, html.lenis body { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+</style>
+</head>
+<body>
+<section id="stage">
+  <canvas id="c"></canvas>
+  <div id="hint">เลื่อนลง<span>↓</span></div>
+</section>
+<div id="cityctl" role="group" aria-label="เลือกเมือง">
+  <button data-city="bangkok">กรุงเทพฯ</button><button data-city="tokyo">โตเกียว</button><button data-city="paris">ปารีส</button><button data-city="beijing">ปักกิ่ง</button><button data-city="seoul">โซล</button>
+</div>
+<div id="snowctl" role="group" aria-label="ปริมาณหิมะพื้นหลัง">
+  <span>หิมะ</span><button data-level="low">น้อย</button><button data-level="mid">กลาง</button><button data-level="high">มาก</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="core.js"></script>
+<script src="web.js"></script>
+<script src="city.js"></script>
+<script src="story.js"></script>
+</body>
+</html>

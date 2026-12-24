@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ASCII Christmas Tree</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+Thai:wght@700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #05070f; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script src="core.js"></script>
+<script src="web.js"></script>
+<script>
+// URL options: ?from=YourName&msg=Text&t=20 (start at second 20)
+// Click / tap or press R to replay from the start.
+const { buildScene, createFrame, layoutFor, makeSnow, render, PHASES, STAR_Y } = XmasCore;
+const q = new URLSearchParams(location.search);
+const MSG = q.get('msg') || 'สุขสันต์วันคริสต์มาส';
+const FROM = 'จาก ' + (q.get('from') || 'ฉันเอง');
+const S = buildScene(+(q.get('seed') || 2026));
+
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W, Hh, dpr, fs, cw, lh, F, L, snow, sceneH, ox, msg;
+
+// ---------------------------------------------------------------------------
+function resize() {
+  if (innerWidth < 40 || innerHeight < 40) return;   // hidden / zero-size window: wait for a real size
+  dpr = devicePixelRatio || 1; W = innerWidth; Hh = innerHeight;
+  cv.width = W * dpr; cv.height = Hh * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sceneH = Hh * 0.78;                       // tree area; the message goes below
+  fs = Math.max(6, Math.min(13, Hh / 100));
+  ctx.font = `${fs}px ${MONO}`; cw = ctx.measureText('M').width; lh = fs * 1.12;
+  const cols = Math.floor(W / cw), rows = Math.ceil(Hh / lh);
+  ox = (W - cols * cw) / 2;
+  F = createFrame(cols, rows); L = layoutFor(cols, rows, lh / cw, Math.floor(sceneH / lh));
+  snow = makeSnow((cols * rows / 45) | 0, cols, rows);
+  msg = buildMessage(W, Hh - sceneH, sceneH);
+  buildBackdrops();
+}
+
+let bg, halo, fade;
+function buildBackdrops() {
+  const sx = ox + L.cx * cw, sy = (L.top + STAR_Y * L.H) * lh, by = sy + L.H * lh * 0.6;
+  bg = layer(W, Hh, (x) => {
+    x.fillStyle = '#05070f'; x.fillRect(0, 0, W, Hh);
+    const g = x.createRadialGradient(sx, by, 0, sx, by, L.H * lh * 0.8);
+    g.addColorStop(0, 'rgba(60,90,160,0.12)'); g.addColorStop(1, 'rgba(60,90,160,0)');
+    x.fillStyle = g; x.fillRect(0, 0, W, Hh);
+  });
+  halo = layer(128, 128, (x) => {
+    const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,200,110,0.3)'); g.addColorStop(1, 'rgba(255,200,110,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  });
+  fade = layer(8, 128, (x) => {
+    const g = x.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, 'rgba(5,7,15,0)'); g.addColorStop(0.35, 'rgba(5,7,15,0.75)'); g.addColorStop(1, 'rgba(5,7,15,0.95)');
+    x.fillStyle = g; x.fillRect(0, 0, 8, 128);
+  });
+}
+
+// The clock starts on the first frame actually shown, and pauses while the tab is hidden,
+// so the build-up is never missed (browsers stop animation frames for hidden tabs).
+const START = (+(q.get('t')) || 0) * 1000;
+let t0 = null, last = 0;
+function replay() { t0 = performance.now(); snow = makeSnow(snow.length, F.cols, F.rows); }
+cv.addEventListener('click', replay);
+addEventListener('keydown', (e) => { if (e.key === 'r' || e.key === 'R') replay(); });
+
+function loop(now) {
+  if (!F) { requestAnimationFrame(loop); return; }
+  if (t0 === null) { t0 = now - START; last = now; }
+  if (now - last > 250) t0 += now - last;            // came back from hidden: resume, don't skip ahead
+  const t = (now - t0) / 1000, dt = Math.min(0.1, (now - last) / 1000); last = now;
+  render(S, F, t, dt, L, snow, { skipStar: true });
+
+  ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  ctx.drawImage(bg, 0, 0, W, Hh);                     // background + blue glow, drawn once at resize
+  const starOn = clamp01((t - PHASES.star[0]) / 1.5);
+  if (starOn > 0) {                                   // warm halo once the star is up
+    const sx = ox + L.cx * cw, sy = (L.top + STAR_Y * L.H) * lh, R = L.H * lh * 0.35;
+    ctx.globalAlpha = starOn; ctx.drawImage(halo, sx - R, sy - R, R * 2, R * 2); ctx.globalAlpha = 1;
+  }
+
+  ctx.font = `bold ${fs}px ${MONO}`; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+  const { cols, ch, rgb, glow } = F;
+  // group cells by (quantised) colour so fillStyle changes a few hundred times, not ten thousand
+  const buckets = new Map();
+  for (let i = 0; i < ch.length; i++) {
+    if (ch[i] === ' ' || glow[i]) continue;
+    const c = rgb[i], key = ((c[0] >> 3) << 10) | ((c[1] >> 3) << 5) | (c[2] >> 3);
+    let list = buckets.get(key);
+    if (!list) buckets.set(key, (list = []));
+    list.push(i);
+  }
+  for (const [key, list] of buckets) {
+    ctx.fillStyle = `rgb(${(key >> 10) << 3},${((key >> 5) & 31) << 3},${(key & 31) << 3})`;
+    for (const i of list) ctx.fillText(ch[i], ox + (i % cols) * cw, ((i / cols) | 0) * lh);
+  }
+  ctx.shadowBlur = fs * 0.9;                          // glowing cells (lights, star): ~150 of them
+  for (let i = 0; i < ch.length; i++) {
+    if (!glow[i]) continue;
+    const c = `rgb(${rgb[i][0]},${rgb[i][1]},${rgb[i][2]})`;
+    ctx.fillStyle = ctx.shadowColor = c;
+    ctx.fillText(ch[i], ox + (i % cols) * cw, ((i / cols) | 0) * lh);
+  }
+  // bloom: stamp a cached soft dot behind each glowing cell (no per-frame blur)
+  ctx.shadowBlur = 0;
+  ctx.globalCompositeOperation = 'lighter';
+  const half = BLOOM_R * fs;
+  for (let i = 0; i < ch.length; i++) {
+    if (!glow[i]) continue;
+    ctx.drawImage(bloomDot(rgb[i]), ox + (i % cols) * cw + cw / 2 - half, ((i / cols) | 0) * lh + lh / 2 - half, half * 2, half * 2);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+
+  drawStar(t);
+  ctx.drawImage(fade, 0, sceneH, W, Hh - sceneH);    // darken the floor under the message area
+
+  drawMessage(t);
+  requestAnimationFrame(loop);
+}
+
+addEventListener('resize', resize);
+Promise.race([
+  Promise.all([document.fonts.load(`14px "JetBrains Mono"`), document.fonts.load(`bold 40px "Noto Sans Thai"`, 'สุข')]),
+  new Promise((r) => setTimeout(r, 1500)),
+]).catch(() => {}).finally(() => { resize(); requestAnimationFrame(loop); });
+</script>
+</body>
+</html>

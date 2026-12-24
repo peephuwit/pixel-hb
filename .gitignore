@@ -1,0 +1,5 @@
+.DS_Store
+.claude/
+
+# reference screen recordings (large, not ours)
+*.mov
